@@ -1,0 +1,57 @@
+[
+  ["Python", "python3 --version", "", "python3 main", "print(input())"],
+  [
+    "JavaScript",
+    "node -v",
+    "node --check main",
+    "node main",
+    "console.log(require('fs').readFileSync(0,'utf8'))"
+  ],
+  [
+    "C",
+    "gcc -dumpfullversion",
+    "gcc -O2 -x c main -o a",
+    "./a",
+    "#include <stdio.h>\nint main(){int n;scanf(\"%d\",&n);printf(\"%d\",n);}"
+  ],
+  [
+    "C++",
+    "g++ -dumpfullversion",
+    "g++ -O2 -std=c++20 -x c++ main -o a",
+    "./a",
+    "#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n;}"
+  ],
+  ["Lua", "lua5.4 -v", "", "lua5.4 main", "print(io.read())"],
+  ["Ruby", "ruby -v", "", "ruby main", "puts gets"],
+  ["Perl", "perl -e 'print $^V'", "", "perl main", "print scalar <STDIN>;"],
+  ["PHP", "php84 -v", "", "php84 main", "<?php echo fgets(STDIN);"],
+  [
+    "Scheme",
+    "guile --version",
+    "",
+    "guile --no-auto-compile main",
+    "(display (read))"
+  ],
+  [
+    "Java",
+    "java -version",
+    "cp main Main.java && javac -J-Xmx128m Main.java",
+    "java -Xmx128m Main",
+    "class Main{public static void main(String[] a){System.out.print(new java.util.Scanner(System.in).nextInt());}}"
+  ],
+  [
+    "Rust",
+    "rustc --version",
+    "rustc main -o a",
+    "./a",
+    "fn main(){let mut s=String::new();std::io::stdin().read_line(&mut s).unwrap();print!(\"{}\",s);}"
+  ],
+  [
+    "Go",
+    "go version",
+    "cp main main.go && GOMAXPROCS=2 GOCACHE=/work/cache go build -p 1 -o a main.go",
+    "./a",
+    "package main\nimport \"fmt\"\nfunc main(){var n int;fmt.Scan(&n);fmt.Print(n)}",
+    120
+  ]
+]
