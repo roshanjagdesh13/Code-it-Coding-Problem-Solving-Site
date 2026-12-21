@@ -1,0 +1,54 @@
+{
+  "name": "code-it",
+  "version": "1.0.0",
+  "description": "Code it practice platform",
+  "main": "backend/server.mjs",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env backend/server.mjs",
+    "worker": "node --env-file-if-exists=.env judge/worker.mjs",
+    "build": "node build.mjs",
+    "lint": "eslint frontend backend/*.mjs judge tests build.mjs",
+    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2023 --module nodenext --types node --noImplicitAny false backend/problem-catalog.mjs judge/docker-runner.mjs backend/submission-checks.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "browser": "node tests/browser-smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/roshanjagdesh13/Code-it-Coding-Problem-Solving-Site.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/roshanjagdesh13/Code-it-Coding-Problem-Solving-Site/issues"
+  },
+  "homepage": "https://github.com/roshanjagdesh13/Code-it-Coding-Problem-Solving-Site#readme",
+  "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "codemirror": "^6.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "private": true
+}
