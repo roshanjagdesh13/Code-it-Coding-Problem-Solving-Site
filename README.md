@@ -30,7 +30,7 @@ Request recovery at /recover using a username or email. A trusted operator can l
 - `npm run lint`, `npm run check` and `npm run build` check active source, selected JavaScript modules with TypeScript and the browser production bundle.
 - `npm test` uses a temporary .test-* database, ports 3491 and 3492 and development-only accounts and synthetic proof fixtures.
 - With Docker running, set REAL_JUDGE=1 before npm test to include full judge scenarios. Run `node tests/judge-limits.mjs` separately to check isolation and limits. Run `node tests/worker-recovery.mjs` for queued worker recovery with Docker.
-- `npm run browser` starts an isolated server on port 3493 and checks desktop and mobile Chrome. It captures docs/code-it-portfolio.png before adding simulated worker data for layout tests. Leave BASE unset. Other captures go to ignored tests/.shots/.
+- `npm run browser` starts an isolated server on port 3493 and checks desktop and mobile Chrome. It captures a clean welcome example before adding simulated worker data for layout tests. Leave BASE unset. Captures go to ignored tests/.shots/. Install the matching Chromium with npx playwright install chromium, or set BROWSER_CHANNEL=chrome for a locally installed Chrome.
 - The [delivery checklist](docs/verification-checklist.md) records actual results and gaps.
 
 ## Judge and reviews

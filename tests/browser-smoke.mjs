@@ -27,6 +27,8 @@ async function waitUp(url) {
 }
 
 let store;
+let browser;
+try {
 if (!externalBase) {
   dataDir = ".test-ui-" + randomUUID();
   process.env.DATA_DIR = dataDir;
@@ -39,8 +41,7 @@ if (!externalBase) {
   await waitUp(base);
 }
 
-const browser = await chromium.launch({ channel: "chrome" });
-try {
+  browser = await chromium.launch(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
   // Seed development-only accounts via API
   const reg = async (name, fullName, email, password) => {
     const r = await fetch(base + "/api/auth", {
@@ -52,7 +53,8 @@ try {
     return r.headers.get("set-cookie").split(";")[0];
   };
 
-  const pass = "TestPass12345!";
+  // Generated ephemeral test credentials; neither real accounts nor stored secrets.
+  const pass = randomUUID() + "!aA1";
   const studentName = "ui_maya";
   const adminName = "ui_admin";
   let acceptedJobId = 1;
@@ -61,13 +63,13 @@ try {
   let evidenceTicketId = 2;
 
   if (store) {
-    await reg(adminName, "Dr. Patel", "patel@university.edu", pass);
-    await reg(studentName, "Maya Lin", "maya@university.edu", pass);
+    await reg(adminName, "Dr. Patel", "patel@example.invalid", pass);
+    await reg(studentName, "Maya Lin", "maya@example.invalid", pass);
     store.put("user", { ...store.get("user", 1), role: "admin" });
     const capture = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1.5});
     await capture.goto(base);
     await capture.waitForSelector("h1:has-text('One problem. Your approach.')");
-    await capture.screenshot({path:"docs/code-it-portfolio.png"});
+    await capture.screenshot({path:`${outDir}/portfolio-start.png`});
     await capture.close();
     store.put("worker", {
       id: 1,
@@ -178,17 +180,14 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push("PAGEERROR: " + e.message));
     page.on("response", (res) => {
-      if (res.status() >= 400 && !/fonts\.googleapis|fonts\.gstatic/i.test(res.url())) {
+      if (res.status() >= 400) {
         errors.push(`HTTP ${res.status()}: ${res.url()}`);
       }
     });
     page.on("console", (msg) => {
       if (msg.type() === "error") {
         const text = msg.text();
-        // Ignore offline font requests when sandboxed without network
-        if (!/fonts\.googleapis|fonts\.gstatic|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|Failed to fetch/i.test(text)) {
-          errors.push("CONSOLE: " + text);
-        }
+        errors.push("CONSOLE: " + text);
       }
     });
     page.setDefaultTimeout(15000);
@@ -332,15 +331,14 @@ try {
     console.log("Browser QA passed all screens at", width + "px");
   }
 } finally {
-  await browser.close();
-  server?.kill();
+  await browser?.close();
+  if (server && server.exitCode === null && server.signalCode === null) {
+    const exited = new Promise(resolve => server.once("exit", resolve));
+    server.kill();
+    await exited;
+  }
   if (dataDir) {
-    setTimeout(() => {
-      try {
-        rmSync(dataDir, { recursive: true, force: true });
-      } catch {
-        // Ignore cleanup lock
-      }
-    }, 500).unref();
+    store?.db?.close();
+    rmSync(dataDir, { recursive: true, force: true });
   }
 }

@@ -77,4 +77,4 @@ Checked boxes indicate implemented paths. The evidence column below describes wh
 - [x] Applied both SQLite migrations in temporary databases. Checked direct navigation, email sign-in, operator-issued recovery, token expiry and simultaneous redemption, concurrent registration, preferences, publication and review controls.
 - [x] 12 Node tests passed without REAL_JUDGE. Chrome screens passed at 1440 and 390 CSS pixels. Browser test results and worker availability are fixtures for UI checks. The featured screenshot was captured before the worker fixture was added.
 - [ ] The runtime table and Docker results above describe prior local checks. WSL access was denied in this session. Rerun the Docker suite, resource tests and queue recovery test on a Docker host before deployment.
-- [ ] GitHub publication requires a verified remote commit. The earlier dry run does not establish publication.
+- [x] The previous release is published on GitHub main at `99a16b2ef42b40206cf7b2500ef01fbe5cf3c7bd`. New verification candidates require their own hosted results before promotion.
