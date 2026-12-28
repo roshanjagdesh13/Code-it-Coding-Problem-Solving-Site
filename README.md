@@ -1,6 +1,7 @@
-# Code it
+# Code It
 
-A self-hosted coding practice app with a CodeMirror workspace, private review queues and a separate Docker judge.
+**12 language runtimes checked at startup**<br>
+A Docker worker runs student submissions separately from the coding workspace. Reviewers can review submissions in private queues.
 
 ![Code it welcome screen](docs/code-it-portfolio.png)
 
