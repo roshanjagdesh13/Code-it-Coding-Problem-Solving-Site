@@ -339,6 +339,10 @@ export function renderSubmit(state, prefs, problemId) {
 
         <form id="submit-solution-form" class="stack" data-problem="${p.id}">
           <label class="field">
+            <span class="field-label">Submission destination</span>
+            <select name="contest"><option value="">Ordinary practice (no contest points)</option>${(state.contests || []).filter(c=>c.alias && c.phase==="Open" && c.problems.some(cp=>cp.id===p.id && cp.available)).map(c=>`<option value="${c.id}">${esc(c.title)} · contest</option>`).join("")}</select>
+          </label>
+          <label class="field">
             <span class="field-label">Explain your reasoning <span class="muted">(required · min 10 chars)</span></span>
             <textarea name="reasoning" required minlength="10" maxlength="3000" placeholder="Briefly describe the key invariant, data structure, or edge-case decision behind your solution."></textarea>
           </label>
@@ -365,7 +369,7 @@ export function renderSubmit(state, prefs, problemId) {
                     ${icon(inFlight ? "hourglass" : latestSub.accepted ? "check_circle" : "fact_check")}
                     <div>
                       <div class="label-md">Latest attempt #${latestSub.id}: ${esc(latestSub.verdict)} · Integrity: ${esc(latestSub.integrity)}</div>
-                      <div class="body-sm muted">Credit is awarded only after tests pass and authorship clears.</div>
+                      <div class="body-sm muted">Credit is awarded only after tests pass and authorship clears. ${latestSub.contest ? "This attempt was entered in a practice contest." : ""}</div>
                     </div>
                   </div>
                   <div class="row" style="gap:8px;">

@@ -260,6 +260,7 @@ export function appHeader(state, activeSection, extraRight = "") {
     ["practice", "/home", "Practice"],
     ["problems", "/problems", "Problems"],
     ["progress", "/progress", "Progress"],
+    ["contests", "/contests", "Contests"],
     ["contribute", "/contribute", "Contribute"],
   ];
   return `
@@ -300,6 +301,7 @@ export function mobileNav(activeSection) {
     ["practice", "/home", "Practice", "edit_note"],
     ["problems", "/problems", "Problems", "list_alt"],
     ["progress", "/progress", "Progress", "insights"],
+    ["contests", "/contests", "Contests", "flag"],
     ["contribute", "/contribute", "Contribute", "add_circle"],
   ];
   return `

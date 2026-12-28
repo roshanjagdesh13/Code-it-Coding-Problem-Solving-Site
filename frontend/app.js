@@ -55,6 +55,8 @@ import {
   renderJudgeSettings,
 } from "./views/staff.js";
 
+import { renderContests, renderContest } from "./views/contests.js";
+
 const appEl = document.querySelector("#app");
 const modalEl = document.querySelector("#modal");
 const toastEl = document.querySelector("#toast");
@@ -365,6 +367,8 @@ export async function navigate(rawPath, replace = false) {
   const authRequired =
     path === "/home" ||
     path === "/progress" ||
+    path === "/contests" ||
+    path.startsWith("/contests/") ||
     path === "/notifications" ||
     path === "/account" ||
     path === "/history" ||
@@ -495,7 +499,26 @@ export async function navigate(rawPath, replace = false) {
   if ((m = path.match(/^\/workspace\/(\d+)\/submit$/))) {
     const pid = Number(m[1]);
     const draw = () => {
+      const old = document.querySelector("#submit-solution-form");
+      if (old?.dataset.submitting === "true") return;
+      const values = old ? new FormData(old) : null;
       appEl.innerHTML = renderSubmit(state, prefs, pid);
+      if (values) {
+        const current = document.querySelector("#submit-solution-form");
+        for (const name of ["reasoning","contest","externalEditor","own"]) {
+          const input = current?.elements.namedItem(name);
+          if (!input) continue;
+          if (input.type === "checkbox") input.checked = values.has(name);
+          else {
+            const value = String(values.get(name) || "");
+            if (name === "contest" && value && ![...input.options].some(option=>option.value===value)) {
+              const unavailable = new Option("Previously selected contest no longer available",value,true,true);
+              input.add(unavailable);
+              input.value=value; // server rejects stale selections; never silently switch to practice.
+            } else input.value=value;
+          }
+        }
+      }
       bindSubmitForm(pid);
     };
     draw();
@@ -563,6 +586,36 @@ export async function navigate(rawPath, replace = false) {
     const jid = Number(m[1]);
     appEl.innerHTML = renderAppeal(state, jid);
     bindAppealForm(jid);
+    return;
+  }
+
+  if (path === "/contests") {
+    appEl.innerHTML = renderContests(state);
+    bindContestForm("create-contest", async form => {
+      const data = new FormData(form);
+      const result = await api("contests", {
+        title: String(data.get("title") || ""),
+        starts: new Date(String(data.get("starts"))).getTime(),
+        ends: new Date(String(data.get("ends"))).getTime(),
+        problems: data.getAll("problem").map(Number),
+      });
+      await navigate("/contests/" + result.id);
+    });
+    return;
+  }
+  if ((m = path.match(/^\/contests\/(\d+)$/))) {
+    const cid = Number(m[1]);
+    try {
+      const result = await api("contests/" + cid);
+      appEl.innerHTML = renderContest(state,result);
+      bindContestForm("join-contest", async () => {
+        await api("contests/" + cid + "/join",{consent:true});
+        await navigate("/contests/" + cid,true);
+      });
+    } catch (err) {
+      toast(err.message);
+      return navigate("/contests", true);
+    }
     return;
   }
 
@@ -852,6 +905,21 @@ function bindHistorySearch(problemId, attemptId) {
   };
 }
 
+function bindContestForm(formId, submit) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const btn = event.submitter;
+    const error = document.querySelector("#contest-error");
+    error.classList.add("hidden");
+    if (btn) btn.disabled = true;
+    try { await submit(form); }
+    catch (err) { error.textContent=err.message; error.classList.remove("hidden"); }
+    finally { if (btn) btn.disabled=false; }
+  };
+}
+
 function bindSubmitForm(problemId) {
   const form = document.querySelector("#submit-solution-form");
   if (!form) return;
@@ -861,6 +929,7 @@ function bindSubmitForm(problemId) {
     errEl.classList.add("hidden");
     const btn = e.submitter;
     if (btn) btn.disabled = true;
+    form.dataset.submitting = "true";
     try {
       const lang = state.languages?.some((l) => l.name === prefs.lang)
         ? prefs.lang
@@ -876,6 +945,7 @@ function bindSubmitForm(problemId) {
         own: Boolean(fd.get("own")),
         externalEditor: Boolean(fd.get("externalEditor")),
         reasoning: String(fd.get("reasoning") || ""),
+        contest: fd.get("contest") ? Number(fd.get("contest")) : undefined,
       });
       toast(`Submitted #${job.id} · Queued`);
       navigate(`/workspace/${problemId}/submission/${job.id}`);
@@ -883,6 +953,7 @@ function bindSubmitForm(problemId) {
       errEl.textContent = err.message;
       errEl.classList.remove("hidden");
     } finally {
+      form.dataset.submitting = "false";
       if (btn) btn.disabled = false;
     }
   };

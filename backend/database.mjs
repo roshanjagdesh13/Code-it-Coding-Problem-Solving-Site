@@ -5,7 +5,7 @@ const dir = process.env.DATA_DIR || ".private";
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 export const db = new DatabaseSync(dir + "/codeit.sqlite");
 db.exec(
-  "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON",
+  "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON; PRAGMA foreign_keys=ON",
 );
 export function atomic(fn) {
   db.exec("BEGIN IMMEDIATE");
@@ -68,5 +68,8 @@ atomic(() => {
   }
   if (ver < 2) {
     db.exec(readFileSync("database/002_recovery_and_evidence_tokens.sql", "utf8"));
+  }
+  if (ver < 3) {
+    db.exec(readFileSync("database/003_practice_contests.sql", "utf8"));
   }
 });

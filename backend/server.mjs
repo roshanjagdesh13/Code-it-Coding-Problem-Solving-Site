@@ -20,6 +20,7 @@ import {
   organization,
   buildNotifications,
 } from "./moderation.mjs";
+import { listContests, createContest, joinContest, contestDetail, authorizeContestJob, recordContestJob } from "./contests.mjs";
 import { accepted, quality } from "./submission-checks.mjs";
 import { configuredLanguages } from "../judge/docker-runner.mjs";
 const app = express(),
@@ -231,6 +232,7 @@ app.get("/api/state", (req, res) => {
     practice: u && get("practice", u.id),
     preferences: u ? { ...defaultPrefs, ...(get("prefs", u.id) || {}) } : defaultPrefs,
     jobs,
+    contests: u ? listContests(u.id) : [],
     notifications,
     unreadCount: notifications.filter((n) => !n.read).length,
     tickets: u
@@ -371,6 +373,12 @@ app.get("/api/draft/:problem/:lang", (req, res) =>
     ),
   ),
 );
+app.post("/api/contests", (req, res) => res.json(createContest(req.user, req.body)));
+app.post("/api/contests/:id/join", (req,res) => {
+  z.object({ consent: z.literal(true) }).strict().parse(req.body);
+  res.json(joinContest(req.user.id, Number(req.params.id)));
+});
+app.get("/api/contests/:id", (req,res) => res.json(contestDetail(req.user.id,id.parse(Number(req.params.id)))));
 app.post("/api/job", (req, res) => {
   const d = source
     .extend({
@@ -380,6 +388,7 @@ app.post("/api/job", (req, res) => {
       reasoning: z.string().max(3000).default(""),
       externalEditor: z.boolean().default(false),
       editCount: z.number().int().min(0).max(100000).optional(),
+      contest: id.optional(),
     })
     .parse(req.body);
   ensure(
@@ -392,29 +401,30 @@ app.post("/api/job", (req, res) => {
     "Confirm ownership and explain your reasoning",
     400,
   );
-  ensure(
-    active().some((l) => l.name === d.lang),
-    "Judge offline. Your draft is safe.",
-    503,
-  );
-  ensure(
-    all("job").filter((j) => j.user === req.user.id && j.verdict === "Queued")
-      .length < 4,
-    "Wait for queued work",
-    429,
-  );
-  res.json(
-    put("job", {
+  res.json(atomic(() => {
+    const now = Date.now();
+    const runtime=active().find(l=>l.name===d.lang);
+    ensure(runtime,"Judge offline. Your draft is safe.",503);
+    const problem = get("problem",d.problem);
+    ensure(problem, "Problem not found", 404);
+    if (d.contest !== undefined) authorizeContestJob(req.user.id,d.contest,d.problem,d.run,now);
+    ensure(
+      all("job").filter((j) => j.user === req.user.id && j.verdict === "Queued").length < 4,
+      "Wait for queued work", 429,
+    );
+    const job = put("job", {
       ...d,
       user: req.user.id,
-      date: Date.now(),
-      version: get("problem", d.problem).version,
-      runtime: active().find((l) => l.name === d.lang)?.version,
+      date: now,
+      version: problem.version,
+      runtime: runtime.version,
       verdict: "Queued",
       integrity: d.run ? "Run only" : "Pending",
       history: [],
-    }),
-  );
+    });
+    if (d.contest !== undefined) recordContestJob(d.contest, job);
+    return job;
+  }));
 });
 app.post("/api/job/retry", (req, res) => {
   res.json(

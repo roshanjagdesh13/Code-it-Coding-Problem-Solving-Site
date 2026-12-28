@@ -320,4 +320,19 @@ test("Platform integration", async (t) => {
       );
     },
   );
+  await t.test("Real Docker contest submission earns one score despite duplicate passes", async () => {
+    const now=Date.now();
+    const c=await admin("contests",{title:"Real judge regression",starts:now-1000,ends:now+3600000,problems:[102]});
+    await student("contests/"+c.id+"/join",{consent:true});
+    const code="input()\na=list(map(int,input().split()))\nprint(max(a.count(x) for x in set(a)))";
+    for(let i=0;i<2;i++){
+      const j=await student("job",{problem:102,lang:"Python",code,run:false,own:true,reasoning:"Count occurrences and take the largest count",contest:c.id});
+      await until(()=>!["Queued","Infrastructure failure"].includes(get("job",j.id).verdict)&&get("job",j.id).integrity!=="Pending",480);
+      assert.ok(accepted(get("job",j.id)),JSON.stringify(get("job",j.id)));
+      const board=await student("contests/"+c.id);
+      assert.equal(board.standings[0].score,100);
+      assert.equal(board.standings[0].solved,1);
+    }
+  });
+
 });
